@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
+
+name: api-performance
+metadata:
+    template: azd-init@1.21.3
+services:
+    proxyapi:
+        project: src/proxyapi
+        host: containerapp
+        language: dotnet
+    realapi:
+        project: src/realapi
+        host: containerapp
+        language: dotnet
+resources:
+    proxyapi:
+        type: host.containerapp
+        port: 8080
+    realapi:
+        type: host.containerapp
+        port: 8080
