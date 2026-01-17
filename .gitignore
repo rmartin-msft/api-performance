@@ -17,7 +17,7 @@
 
 # Mono auto generated files
 mono_crash.*
-
+appsettings.[Dd]evelopment.json
 # Build results
 [Dd]ebug/
 [Dd]ebugPublic/
