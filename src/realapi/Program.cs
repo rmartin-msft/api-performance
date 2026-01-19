@@ -58,8 +58,13 @@ public class Program
             var stop = DateTime.UtcNow;
 
             app.Logger.LogInformation($"Job {job}  completed sending reply back");
-            
-            return $"Thanks for calling realapi at {start} - finished at {stop}";
+
+            var response = new { Message = "", Start = start, End = stop };
+
+            // Serialize to JSON string
+            string jsonString = System.Text.Json.JsonSerializer.Serialize(response);            
+
+            return jsonString;
         })
         .WithName("realapi");
 
