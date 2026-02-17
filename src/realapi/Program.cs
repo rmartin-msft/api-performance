@@ -13,7 +13,19 @@ public class Program
         // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
         builder.Services.AddOpenApi();
 
+        builder.Services.AddRequestTimeouts(options =>
+        {
+            options.DefaultPolicy = new Microsoft.AspNetCore.Http.Timeouts.RequestTimeoutPolicy
+            {
+                Timeout = TimeSpan.FromMinutes(6),
+                TimeoutStatusCode = StatusCodes.Status408RequestTimeout
+            };   
+        });
+
         var app = builder.Build();
+        app.UseRequestTimeouts();
+
+        app.Logger.LogInformation($"**** Startup timeout is 6 minutes");
 
         // Configure the HTTP request pipeline.
         if (app.Environment.IsDevelopment())
