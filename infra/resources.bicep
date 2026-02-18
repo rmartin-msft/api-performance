@@ -58,6 +58,30 @@ module containerRegistry 'br/public:avm/res/container-registry/registry:0.1.1' =
   }
 }
 
+// Virtual network with default subnet
+module vnet 'br/public:avm/res/network/virtual-network:0.7.2' = {
+  name: 'vnet'
+  params: {
+    name: '${abbrs.networkVirtualNetworks}${resourceToken}'
+    location: location
+    tags: tags
+    addressPrefixes: [
+      '10.0.0.0/16'
+    ]
+    subnets: [
+      {
+        name: 'default'
+        addressPrefix: '10.0.0.0/24'
+      }
+      {
+        name: 'environment'
+        addressPrefix: '10.0.250.0/24'
+        delegation: 'Microsoft.App/environments'                
+      }
+    ]
+  }
+}
+
 // Container apps environment
 module containerAppsEnvironment 'br/public:avm/res/app/managed-environment:0.4.5' = {
   name: 'container-apps-environment'
@@ -66,6 +90,14 @@ module containerAppsEnvironment 'br/public:avm/res/app/managed-environment:0.4.5
     name: '${abbrs.appManagedEnvironments}${resourceToken}'
     location: location
     zoneRedundant: false
+    // internal: true
+    infrastructureSubnetId: vnet.outputs.subnetResourceIds[1]
+    workloadProfiles: [
+      {
+        name: 'Consumption'
+        workloadProfileType: 'Consumption'
+      }
+    ]
   }
 }
 
