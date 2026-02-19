@@ -12,7 +12,7 @@ class Program
         HttpClient client = new HttpClient();
 
         string proxyUrl = Environment.GetEnvironmentVariable("PROXY_API_FQDN") ?? "localhost:7014";
-        int clientTimeoutSeconds = Int32.Parse(Environment.GetEnvironmentVariable("CLIENT_TIMEOUT") ?? "240");
+        int clientTimeoutSeconds = Int32.Parse(Environment.GetEnvironmentVariable("CLIENT_TIMEOUT") ?? "360");
 
         client.BaseAddress = new Uri($"https://{proxyUrl}");
         client.Timeout = new TimeSpan(0,0,clientTimeoutSeconds);
@@ -36,9 +36,6 @@ class Program
                 // Process each chunk/line as it arrives
                 Console.WriteLine($"{line}");
             }
-        }
-
-        //Console.WriteLine(res);
-
+        }        
     }
 }

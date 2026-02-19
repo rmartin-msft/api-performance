@@ -80,9 +80,7 @@ public class Program
 
             httpContext.Response.Headers["Content-Type"] = "text/plain; charset=utf-8";
 
-            app.Logger.LogInformation("Configured to send chunked response");
-            
-            string working = " ";
+            app.Logger.LogInformation("🟪 Started waiting on the API to reply");                    
 
             while (!callRealApi.IsCompleted)
             {
@@ -91,9 +89,7 @@ public class Program
 
                 if (serverResponseTask == waitDelay)
                 {
-                    app.Logger.LogInformation("Sending chunked response");
-                    await httpContext.Response.WriteAsync(working);
-                    await httpContext.Response.Body.FlushAsync();
+                    app.Logger.LogInformation("🥱 Still waiting on API to respond...");                    
                 }
             }
 
@@ -114,7 +110,7 @@ public class Program
 
             // string reply = $"Thanks for calling proxyapi at {start} - reply from realapi at {stop} {callRealApi.Result.StatusCode} {body}";      
 
-            app.Logger.LogInformation($"reply from realapi {reply}");
+            app.Logger.LogInformation($"☑️ reply from realapi {reply}");
 
             await httpContext.Response.WriteAsync(reply);
             
