@@ -1,6 +1,11 @@
 
 using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
+using System.Data.SqlTypes;
 using System.Diagnostics;
+using System.Text;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace proxyapi;
 
@@ -18,12 +23,12 @@ public class Program
         builder.Services.AddOpenApi();
         builder.Services.AddHttpClient("realApiClient", client =>
         {
-            client.Timeout = TimeSpan.FromMinutes(4);
+            client.Timeout = TimeSpan.FromMinutes(10);
         })
         .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
         {
-            PooledConnectionIdleTimeout = TimeSpan.FromMinutes(5),
-            PooledConnectionLifetime = TimeSpan.FromMinutes(5)
+            PooledConnectionIdleTimeout = TimeSpan.FromMinutes(10),
+            PooledConnectionLifetime = TimeSpan.FromMinutes(10)
         });
 
         var app = builder.Build();
@@ -66,17 +71,50 @@ public class Program
             client.BaseAddress = new Uri(realapi);
             
             app.Logger.LogInformation($"Timeout for proxyapi client call is {client.Timeout.TotalSeconds} seconds");            
+            app.Logger.LogInformation("Adding keep-alive timeout=600");
 
-            var res = await client.GetAsync("/realapi");
-            var stop = DateTime.UtcNow;
+            client.DefaultRequestHeaders.Connection.Add("keep-alive");
+            client.DefaultRequestHeaders.Add("keep-alive", "timeout=600");
 
-            string body = await res.Content.ReadAsStringAsync();
+            var callRealApi = client.GetAsync("/realapi");
 
-            string reply = $"Thanks for calling proxyapi at {start} - reply from realapi at {stop} {res} {body}";      
+            httpContext.Response.Headers["Content-Type"] = "text/plain; charset=utf-8";
 
-            app.Logger.LogInformation($"reply from realapi {reply}");
+            app.Logger.LogInformation("🟪 Started waiting on the API to reply");                    
+
+            while (!callRealApi.IsCompleted)
+            {
+                var waitDelay = Task.Delay(TimeSpan.FromSeconds(30));
+                var serverResponseTask = await Task.WhenAny(callRealApi, waitDelay);
+
+                if (serverResponseTask == waitDelay)
+                {
+                    app.Logger.LogInformation("🥱 Still waiting on API to respond...");                    
+                }
+            }
+
+            var stop = DateTime.UtcNow;                                    
+
+            string body = await callRealApi.Result.Content.ReadAsStringAsync();
+
+            var proxyResponse = new
+            {
+                ProxyStart = start,
+                ProxyStop = stop,
+                realApiCode = callRealApi.Result.StatusCode,
+                RealApiResponse = body
+            };
             
-            return reply;
+            // Serialize to JSON string
+            string reply = System.Text.Json.JsonSerializer.Serialize(proxyResponse);                       
+
+            // string reply = $"Thanks for calling proxyapi at {start} - reply from realapi at {stop} {callRealApi.Result.StatusCode} {body}";      
+
+            app.Logger.LogInformation($"☑️ reply from realapi {reply}");
+
+            await httpContext.Response.WriteAsync(reply);
+            
+            await httpContext.Response.CompleteAsync();                                   
         });        
 
         app.Run();

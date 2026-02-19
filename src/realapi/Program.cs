@@ -13,7 +13,19 @@ public class Program
         // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
         builder.Services.AddOpenApi();
 
+        builder.Services.AddRequestTimeouts(options =>
+        {
+            options.DefaultPolicy = new Microsoft.AspNetCore.Http.Timeouts.RequestTimeoutPolicy
+            {
+                Timeout = TimeSpan.FromMinutes(6),
+                TimeoutStatusCode = StatusCodes.Status408RequestTimeout
+            };   
+        });
+
         var app = builder.Build();
+        app.UseRequestTimeouts();
+
+        app.Logger.LogInformation($"**** Startup timeout is 6 minutes");
 
         // Configure the HTTP request pipeline.
         if (app.Environment.IsDevelopment())
@@ -58,8 +70,13 @@ public class Program
             var stop = DateTime.UtcNow;
 
             app.Logger.LogInformation($"Job {job}  completed sending reply back");
-            
-            return $"Thanks for calling realapi at {start} - finished at {stop}";
+
+            var response = new { Message = "", Start = start, End = stop };
+
+            // Serialize to JSON string
+            string jsonString = System.Text.Json.JsonSerializer.Serialize(response);            
+
+            return jsonString;
         })
         .WithName("realapi");
 
